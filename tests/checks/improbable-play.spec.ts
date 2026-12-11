@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { ImprobableScreen, LEFT_OF_ELEVATOR, PLAY_AREA } from "../support/improbable-screen.ts";
 import { compareInLockstep } from "../support/improbable-random-play.ts";
 import { PALETTES, type PaletteName } from "../support/c64-palettes.ts";
+import { canvasColors } from "../support/canvas.ts";
 
 // Black-box play: these tests press keys, move the clock and look at
 // the canvas, and never read the game's own state.
@@ -52,6 +53,25 @@ test("the pocket computer maps a room once the agent has been in it", async ({ p
   await screen.ticks(40);
 
   expect(await screen.mapPixels()).toBeGreaterThan(unexplored);
+});
+
+// Found by the lockstep checks below, when they still switched palettes
+// in the middle of a game: furniture is colored once, in the palette in
+// use when the game starts, and keeps those colors after a switch until
+// the page is reloaded. It's marked as failing until the game is fixed,
+// at which point Playwright will report that it unexpectedly passed.
+test("switching palettes in a room recolors everything in it", async ({ page }) => {
+  test.fail(true, "furniture keeps the palette the game started with");
+  const screen = await ImprobableScreen.open(page, { map: MAP, seed: SEED });
+  await screen.hold(["ArrowDown"], 2);
+  await screen.settle(PLAY_AREA);
+  await screen.holdUntil(["ArrowRight"], async () => (await screen.scene()) === "room", 200);
+  await screen.ticks(40);
+
+  await screen.switchPalette("colodore");
+
+  const stray = (await canvasColors(page)).filter((color) => !(PALETTES.colodore as readonly string[]).includes(color));
+  expect(stray, "colors on screen that aren't in the colodore palette").toEqual([]);
 });
 
 // The same game on two palettes should differ only in its colors. So
