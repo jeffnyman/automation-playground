@@ -2,6 +2,26 @@
 
 This repo will demonstrate the use of automated testing techniques.
 
+## The games under test
+
+The tests run against the deployed versions of three browser games:
+
+| Game | Site | How the tests see into it |
+| --- | --- | --- |
+| Adventure Uncartridged | https://jeffnyman.github.io/adventure-uncartridged/ | Its `?replay=` playback mode and the room color it sets on `<body>` |
+| Gauntlet Reforged | https://jeffnyman.github.io/gauntlet-reforged/ | The game's own objects, exposed as `window.game` |
+| Improbable Mission | https://jeffnyman.github.io/improbable-mission/ | The DOM around the game, `localStorage`, and the canvas pixels |
+
+## Running the tests
+
+```sh
+npm install
+npx playwright install chromium
+npm test
+```
+
+`npm run test:report` opens the HTML report from the last run, and `npm run typecheck` checks the TypeScript.
+
 ## License
 
 **Automation Playground**, Examples of Automated Testing\

@@ -1,0 +1,22 @@
+{
+  "name": "automation-playground",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Examples of automated testing against browser-based games.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jeffnyman/automation-playground.git"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}

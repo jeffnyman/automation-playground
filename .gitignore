@@ -1,2 +1,7 @@
 CLAUDE.md
 AGENTS.md
+
+node_modules/
+test-results/
+playwright-report/
+blob-report/
