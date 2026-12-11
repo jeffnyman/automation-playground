@@ -18,6 +18,11 @@ export default defineConfig({
   projects: [
     // What the games should do. These run on every change.
     { name: "checks", testDir: "./tests/checks", use: { ...devices["Desktop Chrome"] } },
+    // The same checks in the other two browser engines. Their fake
+    // clocks can be far slower than Chromium's: WebKit on Windows takes
+    // about 30 ms of real time for every timer it fires.
+    { name: "firefox", testDir: "./tests/checks", timeout: 300_000, use: { ...devices["Desktop Firefox"] } },
+    { name: "webkit", testDir: "./tests/checks", timeout: 300_000, use: { ...devices["Desktop Safari"] } },
     // Demonstrations, some expected to fail, that explain why the
     // checks are built the way they are. Slow; run them on purpose.
     { name: "experiments", testDir: "./tests/experiments", use: { ...devices["Desktop Chrome"] } },
