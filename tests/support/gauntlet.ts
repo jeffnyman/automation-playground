@@ -48,16 +48,25 @@ export async function openSteppedLevel(page: Page, { level, player, seed }: Omit
     Object.defineProperty(HTMLMediaElement.prototype, "ended", { get: () => true });
   });
 
-  await page.goto(levelUrl({ level, player }));
-  await page.waitForFunction(() => window.game?.map && window.game.is("help"));
+  // Freeze the page's clock before it loads, so the engine's loop never
+  // gets a frame of its own. Training levels open with a help popup
+  // that pauses the game anyway, but most dungeon levels start playing
+  // straight away, and without this they would run for however long
+  // the test took to take over.
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
 
-  // The loop may already have one frame scheduled, so let it run out
-  // while the level's help popup still has the game paused.
-  await page.evaluate(async () => {
+  await page.goto(levelUrl({ level, player }));
+  await page.waitForFunction(
+    () => window.game?.map && (window.game.is("help") || window.game.is("playing")),
+    null,
+    { polling: 100 },
+  );
+
+  await page.evaluate(() => {
     window.game.runner.stop();
-    for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
     window.game.runner.frame = 0;
-    window.game.resume();
+    if (window.game.is("help")) window.game.resume();
   });
 }
 
