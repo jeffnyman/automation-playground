@@ -112,7 +112,8 @@ test("turning the sound off plays the same game", async ({ page, browser, browse
 // difference could just be the test.
 
 for (const palette of Object.keys(PALETTES) as PaletteName[]) {
-  test(`random play on ${palette} draws the same frames as on vice, recolored`, async ({ page, browser }) => {
+  test(`random play on ${palette} draws the same frames as on vice, recolored`, async ({ page, browser, browserName }) => {
+    test.skip(browserName !== "chromium", "other browsers are compared with Chromium in improbable-engines.spec.ts");
     const other = await browser.newContext();
     try {
       const screens = [
