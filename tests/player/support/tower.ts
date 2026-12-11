@@ -50,7 +50,12 @@ export function installTower() {
   };
 
   // ---- Routes -------------------------------------------------------
-  T.route = (toRoom: number) => {
+  // The route to a room, and its length: the number of rides and door
+  // steps along it.
+  T.route = (toRoom: number) => search(toRoom)?.hops ?? null;
+  T.distance = (toRoom: number) => search(toRoom)?.length ?? null;
+
+  const search = (toRoom: number) => {
     const start = T.here();
     const goal = `R${toRoom}`;
     const edges = new Map<string, { to: string; cost: number; hop: any }[]>();
@@ -89,14 +94,16 @@ export function installTower() {
         }
       }
     }
-    if (start === goal) return [];
+    if (start === goal) return { hops: [], length: 0 };
     if (!previous.has(goal)) return null;
     const hops = [];
+    let length = 0;
     for (let node = goal; node !== start; node = previous.get(node)!.from) {
       const { edge } = previous.get(node)!;
       if (edge.hop) hops.unshift(edge.hop);
+      length++;
     }
-    return hops;
+    return { hops, length };
   };
 
   // ---- Riding the elevator ------------------------------------------
