@@ -1,5 +1,6 @@
 import { test as base, expect, type Page } from "@playwright/test";
 import { installHarness } from "./harness.ts";
+import { installSnapshots } from "./snapshots.ts";
 
 // The player works with a local build of Improbable Mission, served by
 // the game's own dev server, because it reads the game's state from its
@@ -67,4 +68,5 @@ export async function openLocalGame(page: Page, { map, seed, cheats = [] }: Game
     await window.__h.load();
     window.__h.takeControl();
   });
+  await page.evaluate(installSnapshots);
 }
