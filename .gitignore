@@ -6,3 +6,6 @@ test-results/
 playwright-report/
 blob-report/
 blog/
+cypress/screenshots/
+cypress/videos/
+cypress/downloads/

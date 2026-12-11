@@ -14,17 +14,32 @@ The tests run against the deployed versions of three browser games:
 
 ## Running the tests
 
+The same checks are written twice, once for [Playwright](https://playwright.dev/) in `tests/` and once for [Cypress](https://www.cypress.io/) in `cypress/`. Both need Node.js 20 or later. The Cypress checks also need Google Chrome installed.
+
 ```sh
 npm install
 npx playwright install chromium
 npm test
+npm run test:cypress
 ```
+
+### Playwright
 
 `npm test` runs the checks in `tests/checks`: what the games should do.
 
 `npm run test:experiments` runs the demonstrations in `tests/experiments`, which show why the checks are built the way they are. Some of them are expected to fail, and are marked that way, so a run that reports them as passed means they failed as predicted. They play the games in real time, so they take a few minutes.
 
-`npm run test:report` opens the HTML report from the last run, and `npm run typecheck` checks the TypeScript.
+`npm run test:report` opens the HTML report from the last run.
+
+### Cypress
+
+`npm run test:cypress` runs the checks in `cypress/e2e` in headless Chrome. `npx cypress open` opens the Cypress app, where you can pick a spec and watch it run. The Cypress checks read the same recordings, from `tests/fixtures`, as the Playwright ones.
+
+`npm install` downloads the Cypress app as well as the package, because `package.json` approves Cypress's install script under `allowScripts`. That approval names a Cypress version, so upgrading Cypress means approving it again with `npm install-scripts approve cypress`.
+
+### Both
+
+`npm run typecheck` checks the TypeScript for both. The two tools have separate TypeScript configs, because their global names clash.
 
 ## License
 
