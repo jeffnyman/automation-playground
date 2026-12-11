@@ -20,6 +20,10 @@ npx playwright install chromium
 npm test
 ```
 
+`npm test` runs the checks in `tests/checks`: what the games should do.
+
+`npm run test:experiments` runs the demonstrations in `tests/experiments`, which show why the checks are built the way they are. Some of them are expected to fail, and are marked that way, so a run that reports them as passed means they failed as predicted. They play the games in real time, so they take a few minutes.
+
 `npm run test:report` opens the HTML report from the last run, and `npm run typecheck` checks the TypeScript.
 
 ## License

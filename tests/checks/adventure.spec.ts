@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { GAMES } from "./support/games.ts";
+import { GAMES } from "../support/games.ts";
 
 // The game draws only to a canvas, but it does publish one piece of
 // state to the DOM: the current room's color, as the --game-text
@@ -13,7 +13,7 @@ import { GAMES } from "./support/games.ts";
 // test fakes the clock and fast-forwards it instead.
 
 const RECORDING_URL = `${GAMES.adventure}recordings/game1-win.json`;
-const recording = readFileSync(new URL("./fixtures/adventure-game1-win.json", import.meta.url), "utf8");
+const recording = readFileSync(new URL("../fixtures/adventure-game1-win.json", import.meta.url), "utf8");
 
 declare global {
   interface Window {
