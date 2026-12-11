@@ -14,5 +14,14 @@ export default defineConfig({
   e2e: {
     specPattern: "cypress/e2e/**/*.cy.ts",
     supportFile: false,
+    setupNodeEvents(on) {
+      // Ask for reduced motion, which makes Improbable Mission skip its
+      // opening crawl. Playwright sets this per test; Cypress sets it
+      // when it starts the browser.
+      on("before:browser:launch", (browser, launchOptions) => {
+        if (browser.family === "chromium") launchOptions.args.push("--force-prefers-reduced-motion");
+        return launchOptions;
+      });
+    },
   },
 });
