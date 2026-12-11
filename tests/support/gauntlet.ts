@@ -1,0 +1,83 @@
+import { readFileSync } from "node:fs";
+import type { Page } from "@playwright/test";
+import { GAMES } from "./games.ts";
+import { seedMathRandom } from "./seeded-random.ts";
+
+// A recorded run: one number per frame, with bits for
+// up 1, down 2, left 4, right 8 and fire 16.
+export interface Recording {
+  level: number;
+  player: string;
+  seed: number;
+  frames: number[];
+}
+
+export const TRAINING_ONE_WIN: Recording = JSON.parse(
+  readFileSync(new URL("../fixtures/gauntlet-training1-win.json", import.meta.url), "utf8"),
+);
+
+// The keyboard keys player one uses, by input bit.
+export const KEYS: ReadonlyArray<readonly [bit: number, key: string]> = [
+  [1, "ArrowUp"],
+  [2, "ArrowDown"],
+  [4, "ArrowLeft"],
+  [8, "ArrowRight"],
+  [16, "Space"],
+];
+
+declare global {
+  interface Window {
+    // The game's objects are untyped JavaScript.
+    game: any;
+  }
+}
+
+export function levelUrl({ level, player }: Pick<Recording, "level" | "player">): string {
+  return `${GAMES.gauntlet}?level=${level}&player=${player}`;
+}
+
+// Opens a level with the engine's loop stopped, so the test decides
+// when each frame runs.
+export async function openSteppedLevel(page: Page, { level, player, seed }: Omit<Recording, "frames">) {
+  await page.addInitScript(seedMathRandom, seed);
+
+  // The game only rolls for a pain sound once the previous one has
+  // finished playing. Audio runs on real time, so reporting every
+  // sound as finished keeps the number of random rolls repeatable.
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLMediaElement.prototype, "ended", { get: () => true });
+  });
+
+  await page.goto(levelUrl({ level, player }));
+  await page.waitForFunction(() => window.game?.map && window.game.is("help"));
+
+  // The loop may already have one frame scheduled, so let it run out
+  // while the level's help popup still has the game paused.
+  await page.evaluate(async () => {
+    window.game.runner.stop();
+    for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
+    window.game.runner.frame = 0;
+    window.game.resume();
+  });
+}
+
+// Plays input frames, one game frame each, and returns the frame on
+// which player one started leaving through the exit, or -1 if they
+// never did.
+export function playStepped(page: Page, frames: number[]): Promise<number> {
+  return page.evaluate((frames) => {
+    const { game } = window;
+    const p = game.players[0];
+    let exitAt = -1;
+    frames.forEach((bits, i) => {
+      p.moveUp((bits & 1) !== 0);
+      p.moveDown((bits & 2) !== 0);
+      p.moveLeft((bits & 4) !== 0);
+      p.moveRight((bits & 8) !== 0);
+      p.fire((bits & 16) !== 0);
+      game.runner.update(game.runner.dstep);
+      if (exitAt < 0 && p.exiting) exitAt = i + 1;
+    });
+    return exitAt;
+  }, frames);
+}

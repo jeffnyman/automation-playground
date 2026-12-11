@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { GAMES } from "./support/games.ts";
-import { PALETTES, type PaletteName } from "./support/c64-palettes.ts";
+import { GAMES } from "../support/games.ts";
+import { PALETTES, type PaletteName } from "../support/c64-palettes.ts";
 
 // Black-box: the deployed game is a bundle, so none of its state is
 // reachable from the page. What the test can see is the DOM around
