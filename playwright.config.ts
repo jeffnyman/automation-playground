@@ -23,6 +23,9 @@ export default defineConfig({
     // about 30 ms of real time for every timer it fires.
     { name: "firefox", testDir: "./tests/checks", timeout: 300_000, use: { ...devices["Desktop Firefox"] } },
     { name: "webkit", testDir: "./tests/checks", timeout: 300_000, use: { ...devices["Desktop Safari"] } },
+    // A player for Improbable Mission, built step by step. It needs a
+    // local build of the game (see tests/player/support/local-game.ts).
+    { name: "player", testDir: "./tests/player", timeout: 600_000, use: { ...devices["Desktop Chrome"] } },
     // Demonstrations, some expected to fail, that explain why the
     // checks are built the way they are. Slow; run them on purpose.
     { name: "experiments", testDir: "./tests/experiments", use: { ...devices["Desktop Chrome"] } },
