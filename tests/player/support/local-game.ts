@@ -1,5 +1,6 @@
 import { test as base, expect, type Page } from "@playwright/test";
 import { installHarness } from "./harness.ts";
+import { installMission } from "./mission.ts";
 import { installPlanner } from "./planner.ts";
 import { installSnapshots } from "./snapshots.ts";
 import { installTower } from "./tower.ts";
@@ -73,4 +74,5 @@ export async function openLocalGame(page: Page, { map, seed, cheats = [] }: Game
   await page.evaluate(installSnapshots);
   await page.evaluate(installTower);
   await page.evaluate(installPlanner);
+  await page.evaluate(installMission);
 }
