@@ -12,12 +12,17 @@
   "scripts": {
     "test": "playwright test --project=checks",
     "test:experiments": "playwright test --project=experiments",
+    "test:cypress": "cypress run --browser chrome",
     "test:report": "playwright show-report",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p cypress"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
+    "cypress": "^16.5.1",
     "typescript": "^7.0.2"
+  },
+  "allowScripts": {
+    "cypress@16.5.1": true
   }
 }
