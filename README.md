@@ -27,6 +27,8 @@ npm run test:cypress
 
 `npm test` runs the checks in `tests/checks`: what the games should do.
 
+Among them, `gauntlet-invariants.spec.ts` plays every Gauntlet level with seeded random input and checks the game's rules after every frame. One seed per level runs by default. To search harder, set `GAUNTLET_SEEDS`; for example, `GAUNTLET_SEEDS=20` plays 340 runs, which takes about a minute. Every run is determined by its level and seed, so a failure names exactly what to replay.
+
 `npm run test:experiments` runs the demonstrations in `tests/experiments`, which show why the checks are built the way they are. Some of them are expected to fail, and are marked that way, so a run that reports them as passed means they failed as predicted. They play the games in real time, so they take a few minutes.
 
 `npm run test:report` opens the HTML report from the last run.
