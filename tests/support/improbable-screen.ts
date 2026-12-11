@@ -37,6 +37,14 @@ export const MAP_SCREEN: Region = { x: 64, y: 136, w: 160, h: 54 };
 
 export type Scene = "elevator" | "room";
 
+export interface OpenOptions {
+  // The tower layout, from 0 to 10.
+  map: number;
+  seed: number;
+  palette?: string;
+  sound?: "on" | "off";
+}
+
 export class ImprobableScreen {
   private constructor(
     readonly page: Page,
@@ -48,7 +56,7 @@ export class ImprobableScreen {
   // Opens the game on a given tower layout, accepts the mission and
   // waits out the opening speech, until the pocket computer appears
   // and the agent can move.
-  static async open(page: Page, { map, seed, palette }: { map: number; seed: number; palette?: string }) {
+  static async open(page: Page, { map, seed, palette, sound }: OpenOptions) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript(seedMathRandom, seed);
     // The clock stands still until the game is running. The game's
@@ -69,12 +77,13 @@ export class ImprobableScreen {
       window.cancelAnimationFrame = (handle) => window.clearTimeout(handle);
     });
 
-    // The palette is chosen the way a returning player has it: picked
-    // in an earlier visit, and remembered. Switching it in the middle
-    // of a game is another matter (see improbable-play.spec.ts).
-    if (palette) {
+    // Settings are chosen the way a returning player has them: picked
+    // in an earlier visit, and remembered. Switching the palette in the
+    // middle of a game is another matter (see improbable-play.spec.ts).
+    if (palette || sound) {
       await startGame(page, map);
-      await page.click(`.palette[data-palette="${palette}"]`);
+      if (palette) await page.click(`.palette[data-palette="${palette}"]`);
+      if (sound) await chooseSound(page, sound);
       await page.reload();
     }
     await startGame(page, map);
@@ -93,6 +102,25 @@ export class ImprobableScreen {
       .toBe(true);
 
     return new ImprobableScreen(page, await fingerprint(page, POCKET_COMPUTER_BUTTONS));
+  }
+
+  // The whole screen as palette indexes, one byte per pixel, with 255
+  // for any color that isn't in the palette, such as the blended edges
+  // of anti-aliased text. Comes back base64-encoded, which is far
+  // quicker to pass out of the page than an array of numbers.
+  paletteIndexes(palette: readonly string[]): Promise<string> {
+    return this.page.evaluate((palette) => {
+      const canvas = document.getElementById("game") as HTMLCanvasElement;
+      const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+      const index = new Map(palette.map((hex, i) => [parseInt(hex, 16), i]));
+      const out = new Uint8Array(data.length / 4);
+      for (let i = 0; i < out.length; i++) {
+        out[i] = index.get((data[i * 4] << 16) | (data[i * 4 + 1] << 8) | data[i * 4 + 2]) ?? 255;
+      }
+      let binary = "";
+      for (let i = 0; i < out.length; i += 0x8000) binary += String.fromCharCode(...out.subarray(i, i + 0x8000));
+      return btoa(binary);
+    }, palette);
   }
 
   // Switches palettes in the middle of a game. The new colors show on
@@ -203,6 +231,14 @@ async function startGame(page: Page, map: number) {
   // The last thing the game does before it starts is size its
   // canvas to fit the window.
   await expect(page.locator("#game")).toHaveAttribute("style", /width/, { timeout: 20_000 });
+}
+
+// In a browser without Web Audio, the game crosses out its sound
+// switch, and plays silently whatever it's set to.
+async function chooseSound(page: Page, sound: "on" | "off") {
+  const choice = page.locator(`.sound-${sound}`);
+  if ((await choice.getAttribute("title")) === "Audio not supported in this browser") return;
+  await choice.click();
 }
 
 // A short summary of what a region of the canvas looks like: equal

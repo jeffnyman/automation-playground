@@ -12,6 +12,7 @@
   "scripts": {
     "test": "playwright test --project=checks",
     "test:experiments": "playwright test --project=experiments",
+    "test:browsers": "playwright test --project=firefox --project=webkit",
     "test:cypress": "cypress run --browser chrome",
     "test:report": "playwright show-report",
     "typecheck": "tsc --noEmit && tsc --noEmit -p cypress"

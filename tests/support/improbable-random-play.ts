@@ -89,3 +89,64 @@ export async function compareInLockstep(screens: ImprobableScreen[], { seed, ste
   result.distinctScreens = seen.size;
   return result;
 }
+
+export interface ColorComparison {
+  // The first step on which a pixel had a different palette color on
+  // two screens, if any.
+  firstDifference: { step: number; pixels: number } | null;
+  stepsCompared: number;
+  roomScreens: number;
+  // Pixels skipped because at least one screen had a color outside the
+  // palette there: the anti-aliased edges of the game's text.
+  blendedPixels: number;
+  pixelsCompared: number;
+}
+
+// Plays the same random game on several screens in lockstep and
+// compares their exact colors, for games that should look the same, not
+// just the same shape: one game in two browsers, say. Wherever every
+// screen has a palette color, the colors must match. A color outside
+// the palette is the browser's own blending of the edges of text, which
+// each engine does its own way, so those pixels are counted and skipped.
+export async function compareColorsInLockstep(
+  screens: ImprobableScreen[],
+  palette: readonly string[],
+  { seed, steps, every }: Omit<RandomPlay, "look">,
+) {
+  const result: ColorComparison = {
+    firstDifference: null,
+    stepsCompared: 0,
+    roomScreens: 0,
+    blendedPixels: 0,
+    pixelsCompared: 0,
+  };
+  const BLENDED = 255;
+
+  await playRandomly(screens, {
+    seed,
+    steps,
+    every,
+    look: async (step) => {
+      if (result.firstDifference) return;
+      const [first, ...rest] = await Promise.all(
+        screens.map(async (s) => Buffer.from(await s.paletteIndexes(palette), "base64")),
+      );
+      let differing = 0;
+      for (const other of rest) {
+        for (let i = 0; i < first.length; i++) {
+          if (first[i] === BLENDED || other[i] === BLENDED) result.blendedPixels++;
+          else if (first[i] !== other[i]) differing++;
+          else result.pixelsCompared++;
+        }
+      }
+      if (differing) {
+        result.firstDifference = { step, pixels: differing };
+        return;
+      }
+      result.stepsCompared = step;
+      if ((await screens[0].scene()) === "room") result.roomScreens++;
+    },
+  });
+
+  return result;
+}
