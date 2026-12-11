@@ -10,7 +10,7 @@ The tests run against the deployed versions of three browser games:
 | --- | --- | --- |
 | Adventure Uncartridged | https://jeffnyman.github.io/adventure-uncartridged/ | Its `?replay=` playback mode and the room color it sets on `<body>` |
 | Gauntlet Reforged | https://jeffnyman.github.io/gauntlet-reforged/ | The game's own objects, exposed as `window.game` |
-| Improbable Mission | https://jeffnyman.github.io/improbable-mission/ | The DOM around the game, `localStorage`, and the canvas pixels |
+| Improbable Mission | https://jeffnyman.github.io/improbable-mission/ | The DOM around the game, `localStorage`, the keyboard, and the canvas pixels |
 
 ## Running the tests
 
@@ -28,6 +28,8 @@ npm run test:cypress
 `npm test` runs the checks in `tests/checks`: what the games should do.
 
 Among them, `gauntlet-invariants.spec.ts` plays every Gauntlet level with seeded random input and checks the game's rules after every frame. `gauntlet-two-player.spec.ts` does the same with a second player, the valkyrie, driven either by random input or by one of the game's buddy personas, and adds the game's two-player rules. One seed per level runs by default. To search harder, set `GAUNTLET_SEEDS`; for example, `GAUNTLET_SEEDS=20` plays 340 runs of each, which takes about a minute apiece. Every run is determined by its level and seed, so a failure names exactly what to replay.
+
+`improbable-play.spec.ts` plays Improbable Mission black-box: it presses keys, moves the clock one game step at a time, and reads only the canvas. It plays the same random game on every palette in lockstep with vice and checks that the screens differ only in color. One check there is marked as an expected failure: it pins a bug in the game, where furniture keeps its old colors after a palette switch.
 
 `npm run test:experiments` runs the demonstrations in `tests/experiments`, which show why the checks are built the way they are. Some of them are expected to fail, and are marked that way, so a run that reports them as passed means they failed as predicted. They play the games in real time, so they take a few minutes.
 
