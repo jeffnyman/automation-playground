@@ -33,6 +33,8 @@ Among them, `gauntlet-invariants.spec.ts` plays every Gauntlet level with seeded
 
 `npm run test:browsers` runs the same checks in Firefox and WebKit, after `npx playwright install firefox webkit`. There, `improbable-engines.spec.ts` also plays one silent Improbable Mission game in that browser and in Chromium in lockstep, and requires every screen to match. Fake time is much slower in some browsers, WebKit on Windows especially, so this takes several minutes.
 
+`npm run test:player` runs `tests/player`, the pieces of a player that can win Improbable Mission, built step by step. Unlike everything else here, it works with a local build of the game, because it reads the game's state from its source modules. Clone [improbable-mission](https://github.com/jeffnyman/improbable-mission), run `npm ci` there, and start its dev server with `npx vite --port 5399 --strictPort`. Without the server, these checks skip. To use another address, set `IMPROBABLE_DEV_URL`.
+
 `npm run test:experiments` runs the demonstrations in `tests/experiments`, which show why the checks are built the way they are. Some of them are expected to fail, and are marked that way, so a run that reports them as passed means they failed as predicted. They play the games in real time, so they take a few minutes.
 
 `npm run test:report` opens the HTML report from the last run.
