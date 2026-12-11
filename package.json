@@ -10,7 +10,8 @@
     "url": "git+https://github.com/jeffnyman/automation-playground.git"
   },
   "scripts": {
-    "test": "playwright test",
+    "test": "playwright test --project=checks",
+    "test:experiments": "playwright test --project=experiments",
     "test:report": "playwright show-report",
     "typecheck": "tsc --noEmit"
   },

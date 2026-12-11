@@ -15,5 +15,11 @@ export default defineConfig({
     trace: "retain-on-failure",
     video: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    // What the games should do. These run on every change.
+    { name: "checks", testDir: "./tests/checks", use: { ...devices["Desktop Chrome"] } },
+    // Demonstrations, some expected to fail, that explain why the
+    // checks are built the way they are. Slow; run them on purpose.
+    { name: "experiments", testDir: "./tests/experiments", use: { ...devices["Desktop Chrome"] } },
+  ],
 });
