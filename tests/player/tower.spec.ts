@@ -39,3 +39,24 @@ test("the elevator stops at every door stop it's sent to", async ({ page }) => {
   expect(wanted.length).toBeGreaterThan(3);
   expect(reached).toEqual(wanted);
 });
+
+// A route is a plan made on a map. It can fail on the ground: whether
+// a room can be crossed depends on where its lifts are, and the graph
+// doesn't know. When leaving by a door fails, the door is marked
+// blocked and the route worked out again. On both layouts here, that
+// happens on the way round, without anyone arranging it.
+for (const map of [0, 3]) {
+  test(`on layout ${map}, the player can get to every room, in order`, async ({ page }) => {
+    await openLocalGame(page, { map, seed: 1, cheats: CHEATS });
+    const tour = await page.evaluate(() => {
+      const h = window.__h;
+      h.until(() => h.scene() === "elevator", 600);
+      const missed = [];
+      for (let room = 1; room <= 32; room++) if (!h.planner.goToRoom(room)) missed.push(room);
+      return { missed, steps: h.frames.length, log: h.planner.log };
+    });
+    test.info().annotations.push({ type: "tour", description: `${tour.steps} steps` });
+    for (const line of tour.log) test.info().annotations.push({ type: "reroute", description: line });
+    expect(tour.missed).toEqual([]);
+  });
+}
