@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { ImprobableScreen, LEFT_OF_ELEVATOR, PLAY_AREA } from "../support/improbable-screen.ts";
+import { compareInLockstep } from "../support/improbable-random-play.ts";
+import { PALETTES, type PaletteName } from "../support/c64-palettes.ts";
 
 // Black-box play: these tests press keys, move the clock and look at
 // the canvas, and never read the game's own state.
@@ -51,3 +53,37 @@ test("the pocket computer maps a room once the agent has been in it", async ({ p
 
   expect(await screen.mapPixels()).toBeGreaterThan(unexplored);
 });
+
+// The same game on two palettes should differ only in its colors. So
+// two games played in lockstep, with the same keys on the same steps,
+// should show the same shapes on every frame. Comparing vice with
+// itself first shows the runs are repeatable at all; without that, a
+// difference could just be the test.
+//
+// Most random games never get out of the elevator, so this plays one
+// that does: seed 11 walks into a room about 800 steps in. The test
+// checks that it still does, so it can't pass without comparing rooms.
+const PLAY_SEED = 11;
+
+for (const palette of Object.keys(PALETTES) as PaletteName[]) {
+  test(`random play on ${palette} draws the same frames as on vice, recolored`, async ({ page, browser }) => {
+    const other = await browser.newContext();
+    try {
+      const screens = [
+        await ImprobableScreen.open(page, { map: MAP, seed: PLAY_SEED, palette: "vice" }),
+        await ImprobableScreen.open(await other.newPage(), { map: MAP, seed: PLAY_SEED, palette }),
+      ];
+
+      const result = await compareInLockstep(screens, { seed: PLAY_SEED, steps: 1500, every: 5 });
+
+      test.info().annotations.push({
+        type: "run",
+        description: `${result.distinctScreens} different screens, ${result.roomScreens} of them in rooms`,
+      });
+      expect(result.roomScreens, "screens compared in rooms").toBeGreaterThan(0);
+      expect(result.firstDifference).toBeNull();
+    } finally {
+      await other.close();
+    }
+  });
+}
