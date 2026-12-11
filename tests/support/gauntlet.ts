@@ -32,13 +32,28 @@ declare global {
   }
 }
 
-export function levelUrl({ level, player }: Pick<Recording, "level" | "player">): string {
-  return `${GAMES.gauntlet}?level=${level}&player=${player}`;
+// A second player: the game's computer-controlled buddy, joined through
+// its own URL flags as one of its personas (guardian, foodhog, wanderer,
+// gloryhog, rusher, freeloader, panicker or rookie), playing as `as`.
+export interface Buddy {
+  persona: string;
+  as: string;
+}
+
+export interface LevelOptions {
+  level: number;
+  player: string;
+  buddy?: Buddy;
+}
+
+export function levelUrl({ level, player, buddy }: LevelOptions): string {
+  const url = `${GAMES.gauntlet}?level=${level}&player=${player}`;
+  return buddy ? `${url}&buddy=${buddy.persona}&buddyas=${buddy.as}` : url;
 }
 
 // Opens a level with the engine's loop stopped, so the test decides
 // when each frame runs.
-export async function openSteppedLevel(page: Page, { level, player, seed }: Omit<Recording, "frames">) {
+export async function openSteppedLevel(page: Page, { level, player, seed, buddy }: LevelOptions & { seed: number }) {
   await page.addInitScript(seedMathRandom, seed);
 
   // The game only rolls for a pain sound once the previous one has
@@ -56,7 +71,7 @@ export async function openSteppedLevel(page: Page, { level, player, seed }: Omit
   await page.clock.install({ time: 0 });
   await page.clock.pauseAt(1000);
 
-  await page.goto(levelUrl({ level, player }));
+  await page.goto(levelUrl({ level, player, buddy }));
   await page.waitForFunction(
     () => window.game?.map && (window.game.is("help") || window.game.is("playing")),
     null,
