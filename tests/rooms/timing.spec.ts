@@ -51,10 +51,12 @@ test("without the lead-in, the lift leaves before room 12's cautious run can boa
 // The saws go round every 95 steps, and when this happens depends on
 // when in the loop the check starts. Of each 95 starting frames, four
 // fail. The original starts wherever real time puts it. On the machine
-// this was written on, that's in the window: it failed five runs out of
-// five, with the saws at 4.38 or 4.23, which is exactly what starting on
-// frame 26 or 27 gives here. Owned time always starts on frame 24, which
-// passes; these pin both sides of the window.
+// this was written on, running room 11 by itself, that was in the
+// window: it failed five runs in a row, with the saws at 4.38 or 4.23,
+// which is exactly what starting on frame 26 or 27 gives here. In a full
+// run of every check, with the machine busier, it passed. Owned time
+// always starts on frame 24, which passes; these pin both sides of the
+// window.
 for (const [delay, start, saws, ok] of [
   [0, 24, 4.69, true],
   [2, 26, 4.38, false],
