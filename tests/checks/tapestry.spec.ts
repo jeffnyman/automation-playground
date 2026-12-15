@@ -130,6 +130,25 @@ test.describe("the first chapter", () => {
     }
   });
 
+  // The last room brings your past selves home, each from where it
+  // last stood. That's where its loop ended: a past self replays one
+  // loop, then stays put. So when the wraith leaves room 3 in its
+  // second loop, the one past self is saved at the end of the first
+  // loop's pass. (The route paces right to the end of that loop, so
+  // this isn't just where it started.)
+  test("leaves each past self where its loop ended", async ({ page }) => {
+    const screen = await TapestryScreen.open(page);
+    const journey = (await playChapterOne(screen)).at(-1)!;
+    const thread = journey.threads.find((t) => t.room === 2)!;
+    const [, selves] = journey.leftBehind.find(([room]) => room === 2)!;
+    const earlierLoops = thread.segments.slice(0, -1);
+    expect(selves).toHaveLength(earlierLoops.length);
+    selves.forEach((self, i) => {
+      const pass = earlierLoops[i].p;
+      expect({ x: self.x, y: self.y }).toEqual({ x: pass.at(-2), y: pass.at(-1) });
+    });
+  });
+
   test("progress survives a reload, and the title picks up at room 4", async ({ page }) => {
     const screen = await TapestryScreen.open(page);
     await playChapterOne(screen);
