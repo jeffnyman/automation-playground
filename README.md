@@ -4,13 +4,14 @@ This repo will demonstrate the use of automated testing techniques.
 
 ## The games under test
 
-The tests run against the deployed versions of three browser games:
+The tests run against the deployed versions of four browser games:
 
 | Game | Site | How the tests see into it |
 | --- | --- | --- |
 | Adventure Uncartridged | https://jeffnyman.github.io/adventure-uncartridged/ | Its `?replay=` playback mode and the room color it sets on `<body>` |
 | Gauntlet Reforged | https://jeffnyman.github.io/gauntlet-reforged/ | The game's own objects, exposed as `window.game` |
 | Improbable Mission | https://jeffnyman.github.io/improbable-mission/ | The DOM around the game, `localStorage`, the keyboard, and the canvas pixels |
+| Tapestry | https://jeffnyman.github.io/tapestry/ | Its passages, which are page elements, and the journey it saves in `localStorage` |
 
 ## Running the tests
 
@@ -30,6 +31,8 @@ npm run test:cypress
 Among them, `gauntlet-invariants.spec.ts` plays every Gauntlet level with seeded random input and checks the game's rules after every frame. `gauntlet-two-player.spec.ts` does the same with a second player, the valkyrie, driven either by random input or by one of the game's buddy personas, and adds the game's two-player rules. One seed per level runs by default. To search harder, set `GAUNTLET_SEEDS`; for example, `GAUNTLET_SEEDS=20` plays 340 runs of each, which takes about a minute apiece. Every run is determined by its level and seed, so a failure names exactly what to replay.
 
 `improbable-play.spec.ts` plays Improbable Mission black-box: it presses keys, moves the clock one game step at a time, and reads only the canvas. It plays the same random game on every palette in lockstep with vice and checks that the screens differ only in color. Two checks there are marked as expected failures, because they pin bugs in the game: furniture keeps its old colors after a palette switch, and turning the sound off changes how a random game plays out.
+
+`tapestry.spec.ts` plays Tapestry black-box. It checks what starts the game from the title screen, then plays the first chapter from routes of held keys and fake milliseconds (`tests/support/tapestry-routes.ts`), and reads the journey the game saves at every exit: which room is next, and the path walked through each room behind, one pass per loop of time. Two checks are expected failures that pin bugs in the game: closing the cheat console with Escape starts the game, and in a browser without Web Audio, such as WebKit on Windows, a click on the game does nothing. The Cypress checks don't cover Tapestry.
 
 `npm run test:browsers` runs the same checks in Firefox and WebKit, after `npx playwright install firefox webkit`. There, `improbable-engines.spec.ts` also plays one silent Improbable Mission game in that browser and in Chromium in lockstep, and requires every screen to match. Fake time is much slower in some browsers, WebKit on Windows especially, so this takes several minutes.
 
