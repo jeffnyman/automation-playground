@@ -52,6 +52,8 @@ export interface State {
   // How a move ended: "done", "dying", "timeout", or "stalled" (the game
   // stopped stepping, as it does while a passage is open).
   ended?: string;
+  // The largest value a move's `watch` expression took.
+  peak?: number;
 }
 
 export async function installDriver(sourceBase: string) {
@@ -101,9 +103,15 @@ export async function installDriver(sourceBase: string) {
   // The move under way, and its result once it's over.
   const rc: any = ((window as any).__rc = { state, result: null, done: true });
 
-  rc.move = (segments: any[], release = true) => {
+  // `watch`, if given, is an expression about `s` worked out on every
+  // step; the move's result reports the largest value it took, as
+  // `peak`. The reach probes use it to find how high or far the wraith
+  // ever got.
+  rc.move = (segments: any[], release = true, watch?: string) => {
     const s0 = state();
     const tests = segments.map((g) => (g.until ? new Function("s", "s0", `return (${g.until});`) : null));
+    const measure = watch ? new Function("s", `return (${watch});`) : null;
+    let peak = -Infinity;
     let i = 0;
     let n = 0;
     let stillFor = 0;
@@ -116,7 +124,7 @@ export async function installDriver(sourceBase: string) {
       window.clearInterval(stalled);
       if (release) hold();
       time.running = false;
-      rc.result = { ...s, ended };
+      rc.result = measure ? { ...s, ended, peak } : { ...s, ended };
       rc.done = true;
     };
     // If the game stops stepping for a second of game time, a passage
@@ -135,6 +143,7 @@ export async function installDriver(sourceBase: string) {
       stillFor = s.y === lastY ? stillFor + 1 : 0;
       lastY = s.y;
       s.stillFor = stillFor;
+      if (measure) peak = Math.max(peak, measure(s));
       while (i < segments.length) {
         const g = segments[i];
         if (s.dying && !g.whileDying) return finish(s, "dying");

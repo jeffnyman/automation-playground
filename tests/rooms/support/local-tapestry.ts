@@ -51,8 +51,11 @@ async function untilDone(page: Page): Promise<State> {
   }
 }
 
-export async function move(page: Page, segments: Segment[], { release = true } = {}) {
-  await page.evaluate(([segments, release]) => (window as any).__rc.move(segments, release), [segments, release] as const);
+export async function move(page: Page, segments: Segment[], { release = true, watch }: { release?: boolean; watch?: string } = {}) {
+  await page.evaluate(
+    ([segments, release, watch]) => (window as any).__rc.move(segments, release, watch),
+    [segments, release, watch] as const,
+  );
   return untilDone(page);
 }
 
@@ -68,25 +71,35 @@ export function state(page: Page): Promise<State> {
 
 // Gets a freshly loaded room ready: reads its passage, if it has one,
 // and installs the driver.
-export async function prepare(page: Page) {
+//
+// The original waits 700 ms of real time after loading a room, and the
+// game runs meanwhile, so every one of its room checks begins about 42
+// steps into the loop. Some of them depend on that (see room 12's
+// cautious run, and timing.spec.ts). So the same 700 ms of game time
+// passes here, on purpose and by the clock.
+export const LEAD_IN_MS = 700;
+
+export async function prepare(page: Page, { leadIn = LEAD_IN_MS } = {}) {
   await expect(page.locator("canvas")).toBeVisible();
   await page.clock.runFor(100);
   await page.evaluate(installDriver, new URL("src/", DEV_URL).pathname);
+  if (leadIn) await idle(page, leadIn);
   // Drawing is most of the work in a step, and none of the game's logic
   // depends on it, so the checks draw at the game's lowest quality
   // setting (its 4 key) unless ROOMS_QUALITY asks for another (1 to 4).
   await page.keyboard.press(`Digit${process.env.ROOMS_QUALITY ?? 4}`);
-  // A passage ignores keys for its first 900 ms of game time.
+  // A passage ignores keys for its first 900 ms of game time. The
+  // original waits for it, presses Enter, and waits 300 ms more.
   if (await page.locator(".quote-overlay.visible").count()) {
     await idle(page, 1000);
     await page.keyboard.press("Enter");
-    await idle(page, 100);
+    await idle(page, 300);
   }
 }
 
 // Opens a room by number, with time standing still until a move or
 // idle() lets it run. `keep` tries a different limit on past selves.
-export async function openRoom(page: Page, room: number, { keep }: { keep?: string } = {}) {
+export async function openRoom(page: Page, room: number, { keep, leadIn }: { keep?: string; leadIn?: number } = {}) {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.clock.install({ time: 0 });
   await page.clock.pauseAt(1000);
@@ -95,5 +108,5 @@ export async function openRoom(page: Page, room: number, { keep }: { keep?: stri
   url.searchParams.set("room", String(room));
   if (keep) url.searchParams.set("keep", keep);
   await page.goto(url.href);
-  await prepare(page);
+  await prepare(page, { leadIn });
 }
