@@ -51,14 +51,14 @@ export async function wallClimbProbe(t: Kit, shelfY: number, shelfX: number) {
   return furthest;
 }
 
-// Jumping off the lift: from the lift at rest on the floor, a full
+// Jumping off the lift: from the lift at rest (boarded by `board`), a full
 // double jump, with the second jump at a spread of timings, mustn't
 // reach the shelf.
-export async function liftJumpProbe(t: Kit, shelfY: number) {
+export async function liftJumpProbe(t: Kit, shelfY: number, board = () => t.boardLift()) {
   let highest = 0;
   for (const gap of [10, 16, 22, 30]) {
     await t.restart();
-    await t.boardLift();
+    await board();
     const s = await t.move(
       [{ hold: "jump", steps: J }, { steps: gap }, { hold: "jump", steps: J }, { until: "s.stillFor >= 4", max: 240 }],
       { watch: "s.y" },

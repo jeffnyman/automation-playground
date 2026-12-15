@@ -45,11 +45,19 @@ export class Kit {
   // Game time passing with no move: the original's sleeps.
   sleep = (ms: number) => idle(this.page, ms);
 
-  // Starts the room over with R.
-  async restart() {
+  // Starts the room over with R, and lets `ms` of game time pass.
+  async restart(ms = 400) {
     await this.page.keyboard.press("KeyR");
-    await idle(this.page, 400);
+    await idle(this.page, ms);
   }
+
+  // The last room's past selves: how many are still to come, on their
+  // way, and home, and how many are recorded ones.
+  homecoming = (): Promise<{ waiting: number; coming: number; home: number; recorded: number }> =>
+    this.page.evaluate(
+      async (source) => (await import(`${source}echo/echo.ts`)).echoRoom.homecoming(),
+      new URL("src/", DEV_URL).pathname,
+    );
 
   // Waits, holding nothing, until a condition holds.
   wait = (until: string, max = 900) => this.move([{ until, max }]);
