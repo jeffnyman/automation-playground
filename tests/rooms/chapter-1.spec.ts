@@ -1,17 +1,12 @@
 import { Kit } from "./support/kit.ts";
 import { openRoom, test } from "./support/local-tapestry.ts";
+import { waking } from "./support/waking.ts";
 
 // Chapter 1: movement, then the loop arrives with nothing to solve.
 
 test("room 1, Waking", async ({ page }) => {
   await openRoom(page, 1);
-  const t = new Kit(page);
-  await t.climbLedge(6.5, 8, 2);
-  await t.climbLedge(12.6, 14, 4);
-  const s = await t.climbLedge(16.9, 21, 8);
-  await t.check("the steps and the double jump reach the high ledge", s.y === 8, s);
-  const out = await t.leave();
-  await t.check("solved", out.room === 2, out);
+  await waking(new Kit(page));
 });
 
 test("room 2, Thread", async ({ page }) => {

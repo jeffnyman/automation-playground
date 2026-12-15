@@ -97,16 +97,38 @@ export async function prepare(page: Page, { leadIn = LEAD_IN_MS } = {}) {
   }
 }
 
-// Opens a room by number, with time standing still until a move or
-// idle() lets it run. `keep` tries a different limit on past selves.
-export async function openRoom(page: Page, room: number, { keep, leadIn }: { keep?: string; leadIn?: number } = {}) {
+// Opens the game with these address parameters (none: the title), with
+// time standing still until a move or idle() lets it run.
+export async function openGame(page: Page, params: Record<string, string> = {}, { leadIn }: { leadIn?: number } = {}) {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.clock.install({ time: 0 });
   await page.clock.pauseAt(1000);
   await page.addInitScript(installOwnedTime);
   const url = new URL(DEV_URL);
-  url.searchParams.set("room", String(room));
-  if (keep) url.searchParams.set("keep", keep);
+  for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
   await page.goto(url.href);
   await prepare(page, { leadIn });
 }
+
+// Opens a room by number. `keep` tries a different quiet limit on past
+// selves, and `loom` a loom of that size (both the game's dev options).
+export function openRoom(page: Page, room: number, { keep, loom, leadIn }: { keep?: string; loom?: number; leadIn?: number } = {}) {
+  return openGame(
+    page,
+    { room: String(room), ...(keep ? { keep } : {}), ...(loom ? { loom: String(loom) } : {}) },
+    { leadIn },
+  );
+}
+
+// Lets game time pass until the open passage takes keys (it ignores them
+// for its first 900 ms).
+export async function untilPassageReady(page: Page) {
+  for (let i = 0; i < 80; i++) {
+    if (await page.locator(".quote-overlay.ready").count()) return;
+    await idle(page, 100);
+  }
+  throw new Error("the passage never became ready");
+}
+
+// The address of the game's source modules, for imports in the page.
+export const SOURCE = new URL("src/", DEV_URL).pathname;
