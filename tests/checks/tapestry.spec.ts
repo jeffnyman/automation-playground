@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { TapestryScreen } from "../support/tapestry.ts";
+import { type Journey, TapestryScreen } from "../support/tapestry.ts";
+import { CHAPTER_ONE } from "../support/tapestry-routes.ts";
 
 // Tapestry, black-box: what the live site shows, and what it saves.
 
@@ -83,5 +84,60 @@ test.describe("the title screen", () => {
     await page.mouse.click(640, 360);
     await screen.wait(500);
     await expect(screen.passage()).toContainText("The dead have highways");
+  });
+});
+
+// Plays the first chapter from the title screen, room by room, and
+// returns the journey as saved after each room.
+async function playChapterOne(screen: TapestryScreen) {
+  await screen.page.keyboard.press("KeyD");
+  await screen.dismissPassage();
+  const saved: Journey[] = [];
+  for (const room of [1, 2, 3]) {
+    await screen.play(CHAPTER_ONE[room]);
+    await screen.holdUntilSaved("R");
+    saved.push((await screen.journey())!);
+  }
+  return saved;
+}
+
+test.describe("the first chapter", () => {
+  test("plays through from the title, saving the journey at every exit", async ({ page }) => {
+    const screen = await TapestryScreen.open(page);
+    const saved = await playChapterOne(screen);
+
+    // The room to come back to, counting from 0.
+    expect(saved.map((journey) => journey.room)).toEqual([1, 2, 3]);
+    // A pass of thread for each loop of time: rooms 1 and 2 were done
+    // in one loop, and room 3 needed time to loop once.
+    const passes = saved[2].threads.filter((t) => t.room < 3).map((t) => t.segments.length);
+    expect(passes).toEqual([1, 1, 2]);
+    // Room 4 opens with a passage of its own.
+    await expect(screen.passage()).toContainText("The mind is its own place");
+  });
+
+  // Under the fake clock, the same keys at the same moments make the
+  // same game. The saved journey shows it: every point of the path, in
+  // every loop, to the pixel.
+  test("plays the same way every time, to the pixel", async ({ page, browser }) => {
+    const other = await browser.newContext();
+    try {
+      const first = await playChapterOne(await TapestryScreen.open(page));
+      const second = await playChapterOne(await TapestryScreen.open(await other.newPage()));
+      expect(second.at(-1)).toEqual(first.at(-1));
+    } finally {
+      await other.close();
+    }
+  });
+
+  test("progress survives a reload, and the title picks up at room 4", async ({ page }) => {
+    const screen = await TapestryScreen.open(page);
+    await playChapterOne(screen);
+    await page.reload();
+    await screen.wait(500);
+    await expect(screen.passage()).toBeHidden();
+    await page.keyboard.press("KeyD");
+    await screen.wait(500);
+    await expect(screen.passage()).toContainText("The mind is its own place");
   });
 });
