@@ -26,6 +26,9 @@ export default defineConfig({
     // A player for Improbable Mission, built step by step. It needs a
     // local build of the game (see tests/player/support/local-game.ts).
     { name: "player", testDir: "./tests/player", timeout: 600_000, use: { ...devices["Desktop Chrome"] } },
+    // Tapestry's own room checks, rebuilt. They need a local build of
+    // the game (see tests/rooms/support/local-tapestry.ts).
+    { name: "rooms", testDir: "./tests/rooms", timeout: 300_000, use: { ...devices["Desktop Chrome"] } },
     // Demonstrations, some expected to fail, that explain why the
     // checks are built the way they are. Slow; run them on purpose.
     { name: "experiments", testDir: "./tests/experiments", use: { ...devices["Desktop Chrome"] } },

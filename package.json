@@ -14,6 +14,7 @@
     "test:experiments": "playwright test --project=experiments",
     "test:browsers": "playwright test --project=firefox --project=webkit",
     "test:player": "playwright test --project=player",
+    "test:rooms": "playwright test --project=rooms",
     "test:cypress": "cypress run --browser chrome",
     "test:report": "playwright show-report",
     "typecheck": "tsc --noEmit && tsc --noEmit -p cypress"

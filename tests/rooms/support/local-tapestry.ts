@@ -1,0 +1,99 @@
+import { test as base, expect, type Page } from "@playwright/test";
+import { installDriver, type Segment, type State } from "./driver.ts";
+import { installOwnedTime } from "./time.ts";
+
+// The room checks work with a local build of Tapestry, served by the
+// game's own dev server, because they read the game's state from its
+// source modules, as the game's own room checker does. To run them,
+// clone the game and start the server:
+//
+//   git clone https://github.com/jeffnyman/tapestry.git
+//   cd tapestry
+//   npm ci
+//   npx vite --port 5398 --strictPort
+//
+// TAPESTRY_DEV_URL points somewhere else if need be.
+
+export const DEV_URL = process.env.TAPESTRY_DEV_URL ?? "http://localhost:5398/";
+
+// Tests here skip, with directions, when the dev server isn't running.
+// Every page also collects the errors it throws, for a final check.
+export const test = base.extend<{ pageErrors: string[] }, { devServer: boolean }>({
+  devServer: [
+    async ({}, use) => {
+      const up = await fetch(DEV_URL).then(
+        (response) => response.ok,
+        () => false,
+      );
+      await use(up);
+    },
+    { scope: "worker" },
+  ],
+  pageErrors: async ({}, use) => use([]),
+  page: async ({ page, devServer, pageErrors }, use) => {
+    test.skip(!devServer, `start Tapestry's dev server at ${DEV_URL} (see tests/rooms/support/local-tapestry.ts)`);
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+    await use(page);
+    expect.soft(pageErrors, "no page errors").toEqual([]);
+  },
+});
+
+export { expect };
+
+// Runs the fake clock until what was started in the page is done. Time
+// in the game stops by itself when it is, so running the clock a little
+// past that changes nothing.
+async function untilDone(page: Page): Promise<State> {
+  for (;;) {
+    const result = await page.evaluate(() => ((window as any).__rc.done ? (window as any).__rc.result : null));
+    if (result) return result;
+    await page.clock.runFor(1000);
+  }
+}
+
+export async function move(page: Page, segments: Segment[], { release = true } = {}) {
+  await page.evaluate(([segments, release]) => (window as any).__rc.move(segments, release), [segments, release] as const);
+  return untilDone(page);
+}
+
+// Game time passes with no keys held and no move under way.
+export async function idle(page: Page, ms: number) {
+  await page.evaluate((ms) => (window as any).__rc.idle(ms), ms);
+  return untilDone(page);
+}
+
+export function state(page: Page): Promise<State> {
+  return page.evaluate(() => (window as any).__rc.state());
+}
+
+// Gets a freshly loaded room ready: reads its passage, if it has one,
+// and installs the driver.
+export async function prepare(page: Page) {
+  await expect(page.locator("canvas")).toBeVisible();
+  await page.clock.runFor(100);
+  await page.evaluate(installDriver, new URL("src/", DEV_URL).pathname);
+  // Drawing is most of the work in a step, and none of the game's logic
+  // depends on it, so the checks draw at the game's lowest quality
+  // setting (its 4 key) unless ROOMS_QUALITY asks for another (1 to 4).
+  await page.keyboard.press(`Digit${process.env.ROOMS_QUALITY ?? 4}`);
+  // A passage ignores keys for its first 900 ms of game time.
+  if (await page.locator(".quote-overlay.visible").count()) {
+    await idle(page, 1000);
+    await page.keyboard.press("Enter");
+    await idle(page, 100);
+  }
+}
+
+// Opens a room by number, with time standing still until a move or
+// idle() lets it run. `keep` tries a different limit on past selves.
+export async function openRoom(page: Page, room: number, { keep }: { keep?: string } = {}) {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
+  await page.addInitScript(installOwnedTime);
+  const url = new URL(DEV_URL);
+  url.searchParams.set("room", String(room));
+  if (keep) url.searchParams.set("keep", keep);
+  await page.goto(url.href);
+  await prepare(page);
+}
